@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strategic Relationship Builder</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f0515;
+            --panel-bg: rgba(255, 255, 255, 0.04);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-color: #e0e0e0;
+            --text-muted: rgba(255, 255, 255, 0.6);
+            --accent-color: #ffb3b3;
+            --brand-color: #500000;
+            --success-color: #2ecc71;
+            --warning-color: #f1c40f;
+            --error-color: #e74c3c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(ellipse at top, #0f0515 0%, #1a0a1a 30%, #2d1b2e 70%, #0f0515 100%);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .main-title {
+            font-size: clamp(28px, 5vw, 42px);
+            font-weight: 600;
+            background: linear-gradient(135deg, #ffffff, var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .main-subtitle {
+            font-size: 18px;
+            color: var(--text-muted);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeInUp 0.5s; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .scenario-selection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+        .scenario-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .scenario-card:hover {
+            transform: translateY(-5px);
+            background: rgba(80, 0, 0, 0.3);
+            border-color: var(--accent-color);
+        }
+        .scenario-card h3 { color: var(--accent-color); margin-bottom: 0.5rem; }
+
+        .phase-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: rgba(80, 0, 0, 0.2);
+            border-radius: 16px;
+        }
+        .phase-title { font-size: 1.5rem; font-weight: 600; color: #fff; }
+        .phase-description { color: var(--text-muted); }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 2rem;
+        }
+
+        .decision-panel {
+            background: var(--panel-bg);
+            border-radius: 16px;
+            padding: 2rem;
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+        .sidebar-section {
+            background: var(--panel-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+        }
+        .sidebar-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--accent-color);
+            margin-bottom: 1rem;
+        }
+        .sidebar-content ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .sidebar-content li {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .progress-meter {
+            margin-bottom: 1rem;
+        }
+        .progress-label {
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+            color: var(--text-muted);
+        }
+        .meter-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .meter-fill {
+            height: 100%;
+            width: 50%;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+        #depth-fill { background: #80d8ff; }
+        #value-fill { background: var(--success-color); }
+        #balance-fill { background: #f1c40f; }
+
+        .choice-option {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            transition: all 0.2s ease;
+        }
+        .choice-option:hover {
+            border-color: var(--accent-color);
+            background: rgba(80, 0, 0, 0.3);
+        }
+        .choice-option.disabled {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .btn {
+            padding: 12px 25px; border: none; border-radius: 10px; cursor: pointer;
+            font-weight: 600; font-size: 14px; transition: all 0.3s ease;
+            width: 100%;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #2ecc71, #27ae60); color: white;
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .results-panel { display: none; }
+        .results-panel.show { display: block; }
+        
+        .feedback-section { background: rgba(255, 255, 255, 0.04); border-radius: 14px; padding: 20px; text-align: center; }
+        .feedback-title { font-size: 1.5rem; font-weight: 600; color: var(--accent-color); margin-bottom: 12px; }
+        .final-score { font-size: 3rem; font-weight: 700; color: var(--success-color); margin-bottom: 1rem; }
+        .next-step-section { text-align: center; margin-top: 30px; }
+        
+        .choice-feedback {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            background: rgba(0,0,0,0.2);
+            animation: fadeIn 0.5s;
+        }
+        .feedback-item { margin-bottom: 1rem; }
+        .feedback-item:last-child { margin-bottom: 0; }
+        .feedback-item h5 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        .feedback-item p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .optimal-choice h5 { color: var(--success-color); }
+        .your-choice h5 { color: var(--error-color); }
+
+        @media (max-width: 900px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .sidebar { order: -1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header-section">
+            <h1 class="main-title">Strategic Relationship Builder</h1>
+            <p class="main-subtitle">From Contacts to Coalitions</p>
+        </header>
+
+        <div id="main-view">
+            <div id="intro" class="tab-content active">
+                <h2 style="color: #ffb3b3; margin-bottom: 10px; text-align: center;">Welcome!</h2>
+                <p style="text-align: center; color: var(--text-muted); margin-bottom: 20px;">Select a scenario to practice building strategic relationships.</p>
+                <div class="scenario-selection-grid"></div>
+            </div>
+
+            <div id="scenario" class="tab-content">
+                <!-- Scenario content will be injected here -->
+            </div>
+
+            <div id="results" class="tab-content results-panel">
+                <div class="phase-header" style="text-align:center;">
+                    <h2 class="phase-title">Relationship Debrief</h2>
+                </div>
+                <div class="feedback-section">
+                    <h3 class="feedback-title" id="final-title">Great Effort!</h3>
+                    <p>Your final relationship score for this scenario is:</p>
+                    <div class="final-score" id="final-score-value">--</div>
+                    <div id="final-feedback"></div>
+                </div>
+                <div class="next-step-section">
+                    <button class="btn btn-secondary" id="backToMenuBtn">Back to Scenarios</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const scenarioContainer = document.getElementById('scenario');
+            const introContainer = document.getElementById('intro');
+            const resultsContainer = document.getElementById('results');
+
+            let scores;
+            let currentScenario;
+            let currentPhaseIndex;
+
+            const scenarios = [
+                {
+                    title: "New Stakeholder Engagement",
+                    phases: [
+                        {
+                            challenge: "A new department head has just joined. What is your first move to establish a relationship?",
+                            choices: [
+                                { text: "Schedule a meeting to explain what your department does and what you might need from them in the future.", effects: { depth: 5, value: -10, balance: -15 }, rationale: "This approach is transactional and self-focused, which can make a poor first impression." },
+                                { text: "Send a welcome email and invite them to lunch or coffee to learn about their priorities and challenges.", effects: { depth: 20, value: 15, balance: 10 }, isOptimal: true, rationale: "This is optimal because it focuses on them, provides value first (listening), and builds personal rapport." },
+                                { text: "Wait for them to settle in and reach out to you when they need something.", effects: { depth: -5, value: 0, balance: 0 }, rationale: "This is a missed opportunity to be proactive and build a foundation before a crisis hits." }
+                            ]
+                        },
+                        {
+                            challenge: "After a great first coffee meeting, what is your best next step to build on the momentum?",
+                            choices: [
+                                { text: "Immediately send a detailed request for resources you need for an upcoming project.", effects: { depth: -10, value: -15, balance: -20 }, rationale: "Asking for something significant right after a first meeting can seem transactional and undermine the rapport you've built." },
+                                { text: "Wait a few weeks before reaching out again to avoid seeming too eager.", effects: { depth: -5, value: -5, balance: 0 }, rationale: "Waiting too long allows the initial momentum to fade. Strategic relationships require consistent, timely investment." },
+                                { text: "Find a small, easy way to provide value based on your conversation, like sending a relevant article or making a useful introduction.", effects: { depth: 15, value: 20, balance: 20 }, isOptimal: true, rationale: "This is the best choice. It demonstrates that you were listening, reinforces your value, and builds reciprocity without a major commitment." }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    title: "Deepening a Peer Relationship",
+                    situation: "You have a good, transactional working relationship with a peer leader in another department. You want to deepen it into a strategic alliance.",
+                    phases: [
+                        {
+                            challenge: "How do you elevate the relationship beyond simple transactions?",
+                            choices: [
+                                { text: "Identify a complex, cross-departmental problem and invite them to co-lead a project to solve it.", effects: { depth: 25, value: 25, balance: 15 }, isOptimal: true, rationale: "This is the best choice. Tackling a shared challenge together is a powerful way to build deep trust and create significant mutual value." },
+                                { text: "Continue being a reliable partner on day-to-day tasks, hoping the relationship deepens over time.", effects: { depth: 5, value: 5, balance: 5 }, rationale: "While reliability is good, it may not be enough to move the relationship from transactional to strategic without a more intentional effort." },
+                                { text: "Ask them for a significant favor or resource for your own project to test the strength of the relationship.", effects: { depth: -15, value: -10, balance: -20 }, rationale: "This is a one-sided 'ask' that can strain the relationship before a foundation of mutual strategic value has been built." }
+                            ]
+                        },
+                        {
+                            challenge: "Your joint project is a success. How do you handle the credit?",
+                            choices: [
+                                { text: "Take the lead in the presentation to senior leadership to ensure your role is recognized.", effects: { depth: -15, value: 0, balance: -10 }, rationale: "This can appear self-serving and damage the trust you've built with your peer, making future collaboration less likely." },
+                                { text: "Publicly praise your peer's specific contributions and highlight the success of the partnership in all communications.", effects: { depth: 20, value: 15, balance: 15 }, isOptimal: true, rationale: "This is optimal. Generously sharing credit strengthens the alliance, builds your reputation as a great collaborator, and encourages future partnerships." },
+                                { text: "Send a thank you email to your peer but don't mention the partnership in public communications.", effects: { depth: 0, value: 5, balance: 0 }, rationale: "A private thank you is nice, but public acknowledgment is a powerful tool for strengthening strategic alliances." }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    title: "Maintaining Through Transition",
+                    situation: "A strong partner in another department has been promoted to a senior role. You want to maintain the relationship despite the change in dynamics.",
+                    phases: [
+                        {
+                            challenge: "How do you adapt the relationship to their new role?",
+                            choices: [
+                                { text: "Keep interacting with them in the exact same way as before.", effects: { depth: -10, value: -5, balance: 0 }, rationale: "This fails to acknowledge the new demands on their time and their shifted priorities, which can make you seem out of touch." },
+                                { text: "Assume they are too busy now and stop reaching out unless it's critical.", effects: { depth: -20, value: -10, balance: -5 }, rationale: "This allows a valuable strategic relationship to wither due to a lack of maintenance." },
+                                { text: "Congratulate them and schedule a brief meeting to ask how you and your team can best support them in their new strategic role.", effects: { depth: 20, value: 20, balance: 15 }, isOptimal: true, rationale: "This is optimal. It shows respect for their new position, reframes the relationship around their new priorities, and offers value upfront." }
+                            ]
+                        }
+                    ]
+                }
+            ];
+            
+            function renderScenario(scenarioId) {
+                currentScenario = scenarios[scenarioId];
+                currentPhaseIndex = 0;
+                scores = { depth: 20, value: 50, balance: 50 };
+                
+                scenarioContainer.innerHTML = `
+                    <div class="phase-header">
+                        <h3 class="phase-title">${currentScenario.title}</h3>
+                    </div>
+                    <div class="main-layout">
+                        <div class="decision-panel" id="decision-panel"></div>
+                        <aside class="sidebar">
+                            <div class="sidebar-section">
+                                <h3 class="sidebar-title">Relationship Dossier</h3>
+                                <div class="progress-meter">
+                                    <div class="progress-label">Relationship Depth</div>
+                                    <div class="meter-bar"><div id="depth-fill" class="meter-fill"></div></div>
+                                </div>
+                                <div class="progress-meter">
+                                    <div class="progress-label">Mutual Value</div>
+                                    <div class="meter-bar"><div id="value-fill" class="meter-fill"></div></div>
+                                </div>
+                                <div class="progress-meter">
+                                    <div class="progress-label">Investment Balance</div>
+                                    <div class="meter-bar"><div id="balance-fill" class="meter-fill"></div></div>
+                                </div>
+                            </div>
+                            <div class="sidebar-section">
+                                <h3 class="sidebar-title">Understanding the Dossier</h3>
+                                <div class="sidebar-content">
+                                    <p style="font-size:0.8rem;">Relationships start from a neutral baseline, not zero. Your goal is to improve them.</p>
+                                    <ul>
+                                        <li><strong>Depth:</strong> Starts low and requires effort to build.</li>
+                                        <li><strong>Value & Balance:</strong> Start at 50% (neutral). The slate is clean.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
+                `;
+                
+                updateMetrics();
+                renderPhase();
+            }
+
+            function renderPhase() {
+                const phase = currentScenario.phases[currentPhaseIndex];
+                const decisionPanel = document.getElementById('decision-panel');
+                
+                let choicesHTML = '';
+                phase.choices.forEach((choice, index) => {
+                    choicesHTML += `<div class="choice-option" data-index="${index}"><p>${choice.text}</p></div>`;
+                });
+
+                decisionPanel.innerHTML = `
+                    <h3 style="color: var(--accent-color); margin-bottom: 1rem;">The Situation: ${phase.challenge}</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Choose your investment action:</p>
+                    ${choicesHTML}
+                    <div id="choice-feedback" class="choice-feedback" style="display:none;"></div>
+                `;
+
+                document.querySelectorAll('.choice-option').forEach((btn, index) => {
+                    btn.addEventListener('click', () => handleChoiceSelection(index));
+                });
+            }
+
+            function handleChoiceSelection(choiceIndex) {
+                const phase = currentScenario.phases[currentPhaseIndex];
+                const selectedChoice = phase.choices[choiceIndex];
+                const selectedChoiceElement = document.querySelector(`.choice-option[data-index="${choiceIndex}"]`);
+
+                scores.depth = Math.max(0, Math.min(100, scores.depth + (selectedChoice.effects.depth || 0)));
+                scores.value = Math.max(0, Math.min(100, scores.value + (selectedChoice.effects.value || 0)));
+                scores.balance = Math.max(0, Math.min(100, scores.balance + (selectedChoice.effects.balance || 0)));
+                
+                updateMetrics();
+                
+                document.querySelectorAll('.choice-option').forEach(btn => btn.classList.add('disabled'));
+
+                const optimalChoice = phase.choices.find(c => c.isOptimal);
+                
+                const feedbackBox = document.getElementById('choice-feedback');
+                let feedbackHTML = `<div class="feedback-item optimal-choice"><h5>Optimal Choice:</h5><p>${optimalChoice.rationale}</p></div>`;
+
+                if (!selectedChoice.isOptimal) {
+                    selectedChoiceElement.style.borderColor = 'var(--error-color)';
+                    feedbackHTML += `<div class="feedback-item your-choice"><h5>Your Choice:</h5><p>${selectedChoice.rationale}</p></div>`;
+                }
+                document.querySelector(`.choice-option[data-index="${phase.choices.indexOf(optimalChoice)}"]`).style.borderColor = 'var(--success-color)';
+                
+                feedbackHTML += `<button class="btn btn-primary" id="continueBtn" style="margin-top: 1rem;">Continue</button>`;
+                feedbackBox.innerHTML = feedbackHTML;
+                feedbackBox.style.display = 'block';
+
+                document.getElementById('continueBtn').addEventListener('click', () => {
+                    currentPhaseIndex++;
+                    if (currentPhaseIndex < currentScenario.phases.length) {
+                        renderPhase();
+                    } else {
+                        showResults();
+                    }
+                });
+            }
+
+            function updateMetrics() {
+                document.getElementById('depth-fill').style.width = `${scores.depth}%`;
+                document.getElementById('value-fill').style.width = `${scores.value}%`;
+                document.getElementById('balance-fill').style.width = `${scores.balance}%`;
+            }
+
+            function showResults() {
+                scenarioContainer.classList.remove('active');
+                resultsContainer.classList.add('active');
+                
+                const finalScore = Math.round((scores.depth + scores.value + scores.balance) / 3);
+                const finalScoreEl = document.getElementById('final-score-value');
+                const finalFeedbackEl = document.getElementById('final-feedback');
+                const finalTitleEl = document.getElementById('final-title');
+
+                finalScoreEl.textContent = `${finalScore} / 100`;
+                
+                let summaryFeedback = '';
+                if (finalScore >= 80) {
+                    finalTitleEl.textContent = "Strong Partnership";
+                    summaryFeedback = "You masterfully navigated the situation, making choices that deepened the relationship and created mutual value. This is the foundation of a powerful strategic partnership.";
+                    finalScoreEl.style.color = 'var(--success-color)';
+                } else if (finalScore >= 50) {
+                    finalTitleEl.textContent = "Solid Foundation";
+                    summaryFeedback = "You've established a solid, neutral relationship. Focus on proactively offering value to your partners to move from a transactional to a truly strategic partnership.";
+                    finalScoreEl.style.color = 'var(--warning-color)';
+                } else {
+                    finalTitleEl.textContent = "Needs Investment";
+                    summaryFeedback = "The relationship is currently weak or imbalanced. Remember that strategic partnerships are built on consistent, mutual investment over time.";
+                    finalScoreEl.style.color = 'var(--error-color)';
+                }
+
+                const clarifyingText = `<p style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted); text-align:center;">This isn't a test score, but a snapshot of the relationship's health. A lower score simply shows a relationship with plenty of room to grow.</p>`;
+                finalFeedbackEl.innerHTML = `<p style="text-align:center;">${summaryFeedback}</p>${clarifyingText}`;
+            }
+
+            function startScenario(scenarioId) {
+                introContainer.classList.remove('active');
+                resultsContainer.classList.remove('active');
+                scenarioContainer.classList.add('active');
+                renderScenario(scenarioId);
+            }
+            
+            function showIntro() {
+                const grid = introContainer.querySelector('.scenario-selection-grid');
+                grid.innerHTML = '';
+                scenarios.forEach((scenario, index) => {
+                    grid.innerHTML += `<div class="scenario-card" data-scenario-id="${index}"><h3>${scenario.title}</h3></div>`;
+                });
+                 document.querySelectorAll('.scenario-card').forEach(card => {
+                    card.addEventListener('click', (e) => startScenario(parseInt(e.currentTarget.dataset.scenarioId)));
+                });
+            }
+
+            document.getElementById('backToMenuBtn').addEventListener('click', () => {
+                 resultsContainer.classList.remove('active');
+                 introContainer.classList.add('active');
+            });
+            
+            showIntro();
+        });
+    </script>
+</body>
+</html>
